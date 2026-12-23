@@ -2,16 +2,19 @@ package net.kdt.pojavlaunch;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -23,12 +26,15 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 
 /**
- * Banana Client launcher GUI (Lunar-style): dark theme, left sidebar
- * navigation, clean cards, banana-yellow accent, character preview,
- * version/profile card and a big PLAY button. Original layout/assets.
+ * Banana Client home — landscape, scenic background, character on the
+ * left, big Play pill and a bottom nav bar. Inspired by modern mobile
+ * launchers but with Banana's own yellow theme, labels and layout.
+ * Original code/assets only.
  */
 public class BananaHomeActivity extends Activity {
     private static final int REQ_WALLPAPER = 43;
+    private SharedPreferences prefs;
+    private LinearLayout uiLayer;
 
     private File gameFolder(String name) {
         File dir = new File(Tools.DIR_GAME_NEW, name);
@@ -36,141 +42,207 @@ public class BananaHomeActivity extends Activity {
         return dir;
     }
 
-    private String profileSummary() {
+    private String version() {
         try {
             LauncherProfiles.load();
-            MinecraftProfile profile = LauncherProfiles.getCurrentProfile();
-            String version = profile.lastVersionId != null ? profile.lastVersionId : "latest";
-            return "Profile: " + profile.name + "  •  Version: " + version;
+            MinecraftProfile p = LauncherProfiles.getCurrentProfile();
+            return p.lastVersionId != null ? p.lastVersionId : "26.3";
         } catch (Throwable t) {
-            return "Profile: Default  •  Version: latest";
+            return "26.3";
         }
+    }
+
+    private FrameLayout.LayoutParams at(int gravity, int l, int t, int r, int b) {
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+        lp.gravity = gravity;
+        lp.setMargins(l, t, r, b);
+        return lp;
+    }
+
+    private LinearLayout row() {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        return r;
     }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        prefs = getSharedPreferences(BananaCosmeticsActivity.PREFS, MODE_PRIVATE);
+        if (prefs.getBoolean("keep_screen_on", true))
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.HORIZONTAL);
-        root.setBackgroundColor(BananaUi.BG);
+        FrameLayout root = new FrameLayout(this);
+        ImageView bg = new ImageView(this);
+        bg.setScaleType(ImageView.ScaleType.CENTER_CROP);
         File wallpaper = new File(getFilesDir(), "banana_wallpaper.png");
-        if (wallpaper.exists()) {
-            Bitmap bmp = BitmapFactory.decodeFile(wallpaper.getAbsolutePath());
-            if (bmp != null) root.setBackground(
-                    new android.graphics.drawable.BitmapDrawable(getResources(), bmp));
-        }
+        Bitmap bmp = wallpaper.exists() ? BitmapFactory.decodeFile(wallpaper.getAbsolutePath()) : null;
+        if (bmp != null) bg.setImageBitmap(bmp);
+        else bg.setImageResource(R.drawable.banana_bg);
+        root.addView(bg, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
-        // ---------- Left sidebar (Lunar-style) ----------
-        LinearLayout sidebar = new LinearLayout(this);
-        sidebar.setOrientation(LinearLayout.VERTICAL);
-        sidebar.setBackgroundColor(BananaUi.SIDEBAR);
-        sidebar.setPadding(8, 36, 8, 24);
-        sidebar.setLayoutParams(new LinearLayout.LayoutParams(430,
-                LinearLayout.LayoutParams.MATCH_PARENT));
+        uiLayer = new LinearLayout(this);
+        uiLayer.setOrientation(LinearLayout.VERTICAL);
+        root.addView(uiLayer, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
-        ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.banana_logo);
-        logo.setLayoutParams(new LinearLayout.LayoutParams(150, 150));
-        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        LinearLayout logoRow = new LinearLayout(this);
-        logoRow.setGravity(Gravity.CENTER);
-        logoRow.addView(logo);
-        sidebar.addView(logoRow);
+        FrameLayout stage = new FrameLayout(this);
+        uiLayer.addView(stage, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        TextView brand = BananaUi.text(this, "BANANA\nCLIENT", 20, BananaUi.TEXT, true);
-        brand.setGravity(Gravity.CENTER);
-        brand.setPadding(0, 10, 0, 28);
-        sidebar.addView(brand);
+        // Top-left: brand + Discord
+        LinearLayout topLeft = row();
+        Button brand = BananaUi.pill(this, "🍌 Banana Client\nAndroid 1.0", () -> {});
+        brand.setTextSize(16);
+        topLeft.addView(brand);
+        topLeft.addView(BananaUi.pill(this, "💬 Sensei Nation Discord", () ->
+                Toast.makeText(this, "Discord: SENSEI x VANSH NATION 🍌", Toast.LENGTH_SHORT).show()));
+        stage.addView(topLeft, at(Gravity.TOP | Gravity.START, 24, 20, 0, 0));
 
-        sidebar.addView(BananaUi.navItem(this, "🏠  Home", true, () -> {}));
-        sidebar.addView(BananaUi.navItem(this, "▶  Play", false, this::openLauncher));
-        sidebar.addView(BananaUi.navItem(this, "🧩  Mods", false, () ->
-                Tools.openPath(this, gameFolder("mods"), false)));
-        sidebar.addView(BananaUi.navItem(this, "✨  Cosmetics", false, () ->
-                startActivity(new Intent(this, BananaCosmeticsActivity.class))));
-        sidebar.addView(BananaUi.navItem(this, "🎛  HUD Mods", false, () ->
-                startActivity(new Intent(this, BananaHudModsActivity.class))));
-        sidebar.addView(BananaUi.navItem(this, "🌍  Worlds", false, () ->
+        // Top-right buttons
+        LinearLayout topRight = row();
+        topRight.addView(BananaUi.pill(this, "🎵 Music", () ->
+                Toast.makeText(this, "Music jald aa raha hai 🎵", Toast.LENGTH_SHORT).show()));
+        topRight.addView(BananaUi.pill(this, "🎒 Inventory", () ->
                 Tools.openPath(this, gameFolder("saves"), false)));
-        sidebar.addView(BananaUi.navItem(this, "🎨  Packs", false, () ->
-                Tools.openPath(this, gameFolder("resourcepacks"), false)));
-        sidebar.addView(BananaUi.navItem(this, "🌈  Shaders", false, () ->
-                Tools.openPath(this, gameFolder("shaderpacks"), false)));
-        sidebar.addView(BananaUi.navItem(this, "⚙  Settings", false, () ->
+        topRight.addView(BananaUi.pill(this, "🖼 Background", this::pickWallpaper));
+        stage.addView(topRight, at(Gravity.TOP | Gravity.END, 0, 20, 24, 0));
+
+        Button hide = BananaUi.pill(this, "Hide UI", () -> {
+            uiLayer.setVisibility(View.INVISIBLE);
+            Toast.makeText(this, "Screen tap karo, UI wapas aayega", Toast.LENGTH_SHORT).show();
+        });
+        stage.addView(hide, at(Gravity.TOP | Gravity.END, 0, 120, 24, 0));
+        root.setOnClickListener(v -> uiLayer.setVisibility(View.VISIBLE));
+
+        // Left: username + skin, character preview
+        LinearLayout left = new LinearLayout(this);
+        left.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout userRow = row();
+        userRow.addView(BananaUi.pill(this, "👤 jodxbanana", () -> {}));
+        userRow.addView(BananaUi.pill(this, "✨ My Skin", () ->
                 startActivity(new Intent(this, BananaCosmeticsActivity.class))));
-
-        TextView madeBy = BananaUi.text(this, "Made by Jodxbanana\nand Muse 🍌", 12, BananaUi.MUTED, false);
-        madeBy.setGravity(Gravity.CENTER);
-        madeBy.setPadding(0, 28, 0, 0);
-        sidebar.addView(madeBy);
-        root.addView(sidebar);
-
-        // ---------- Main area ----------
-        ScrollView scroll = new ScrollView(this);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.MATCH_PARENT, 1f));
-        LinearLayout main = new LinearLayout(this);
-        main.setOrientation(LinearLayout.VERTICAL);
-        main.setPadding(44, 40, 44, 40);
-        scroll.addView(main);
-
-        main.addView(BananaUi.text(this, "Welcome back 👋", 26, BananaUi.TEXT, true));
-        main.addView(BananaUi.text(this, "Banana Client — fast, clean, yours.", 14, BananaUi.MUTED, false));
-
-        // Character preview card
-        LinearLayout characterCard = BananaUi.cardLayout(this);
-        characterCard.setGravity(Gravity.CENTER_HORIZONTAL);
+        left.addView(userRow);
         ImageView character = new ImageView(this);
-        character.setLayoutParams(new LinearLayout.LayoutParams(380, 380));
+        character.setLayoutParams(new LinearLayout.LayoutParams(300, 460));
         character.setScaleType(ImageView.ScaleType.FIT_CENTER);
         File skin = new File(new File(getFilesDir(), "banana_cosmetics"), "skin.png");
         Bitmap skinBmp = skin.exists() ? BitmapFactory.decodeFile(skin.getAbsolutePath()) : null;
-        if (skinBmp != null) {
-            character.setImageBitmap(Bitmap.createScaledBitmap(skinBmp, 380, 380, false));
-        } else {
-            character.setImageResource(R.drawable.banana_logo);
-        }
-        characterCard.addView(character);
-        String cape = getSharedPreferences(BananaCosmeticsActivity.PREFS, MODE_PRIVATE)
-                .getString("cape_selected", null);
-        TextView look = BananaUi.text(this,
-                cape != null ? "Cape: " + cape.replace('_', ' ') : "No cape selected — Cosmetics mein chuno ✨",
-                13, BananaUi.MUTED, false);
-        look.setGravity(Gravity.CENTER);
-        characterCard.addView(look);
-        main.addView(characterCard);
+        if (skinBmp != null) character.setImageBitmap(Bitmap.createScaledBitmap(skinBmp, 300, 460, false));
+        else character.setImageResource(R.drawable.banana_logo);
+        left.addView(character);
+        stage.addView(left, at(Gravity.TOP | Gravity.START, 24, 150, 0, 0));
 
-        // Version / profile card + big PLAY
-        LinearLayout playCard = BananaUi.cardLayout(this);
-        playCard.addView(BananaUi.text(this, profileSummary(), 16, BananaUi.TEXT, true));
-        playCard.addView(BananaUi.text(this,
-                "Version/profile badalna hai to Play dabao, launcher khulega.", 13, BananaUi.MUTED, false));
-        playCard.addView(BananaUi.playButton(this, this::openLauncher));
-        main.addView(playCard);
+        // Bottom-left: controls / profile / renderer
+        LinearLayout bottomLeft = new LinearLayout(this);
+        bottomLeft.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout blRow = row();
+        blRow.addView(BananaUi.pill(this, "🕹 Touch Controls", () ->
+                startActivity(new Intent(this, CustomControlsActivity.class))));
+        blRow.addView(BananaUi.pill(this, "📁 Profile: Default", this::openLauncher));
+        bottomLeft.addView(blRow);
+        bottomLeft.addView(BananaUi.pill(this, "⚡ Renderer: Banana Fast", () ->
+                Toast.makeText(this, "Renderer settings launcher mein hain ⚡", Toast.LENGTH_SHORT).show()));
+        stage.addView(bottomLeft, at(Gravity.BOTTOM | Gravity.START, 24, 0, 0, 16));
 
-        // Server card
-        LinearLayout serverCard = BananaUi.cardLayout(this);
-        serverCard.addView(BananaUi.text(this, "🍌 Puffer SMP", 17, BananaUi.ACCENT, true));
-        serverCard.addView(BananaUi.text(this,
-                BananaCosmeticsActivity.PUFFER_SMP + "  •  Bedrock port 19132", 14, BananaUi.TEXT, false));
-        main.addView(serverCard);
+        // Center: big Play pill (banana yellow, our own)
+        Button play = new Button(this);
+        play.setText("▶   Play Minecraft " + version());
+        play.setAllCaps(false);
+        play.setTextSize(22);
+        play.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        play.setTextColor(Color.BLACK);
+        play.setBackground(BananaUi.rounded(BananaUi.ACCENT, 80f));
+        play.setPadding(90, 34, 90, 34);
+        play.setOnClickListener(v -> openLauncher());
+        stage.addView(play, at(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 0, 0, 28));
 
-        Button wallpaperBtn = new Button(this);
-        wallpaperBtn.setText("🖼  Set background / wallpaper");
-        wallpaperBtn.setAllCaps(false);
-        wallpaperBtn.setTextColor(BananaUi.TEXT);
-        wallpaperBtn.setBackground(BananaUi.rounded(BananaUi.CARD_LIGHT, 20f));
-        wallpaperBtn.setPadding(0, 24, 0, 24);
-        wallpaperBtn.setOnClickListener(v -> {
-            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-            intent.setType("image/*");
-            startActivityForResult(intent, REQ_WALLPAPER);
-        });
-        main.addView(wallpaperBtn);
+        // Bottom-right: toggles
+        LinearLayout bottomRight = new LinearLayout(this);
+        bottomRight.setOrientation(LinearLayout.VERTICAL);
+        bottomRight.setGravity(Gravity.END);
+        bottomRight.addView(togglePill("Discord Rich Presence", "rich_presence", true, on ->
+                BananaRichPresence.update(this, on)));
+        bottomRight.addView(togglePill("Keep screen on", "keep_screen_on", true, on -> {
+            if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }));
+        LinearLayout gyro = row();
+        gyro.addView(BananaUi.pill(this, "−", () -> stepGyro(-1)));
+        gyro.addView(BananaUi.pill(this, gyroLabel(), () -> {}));
+        gyro.addView(BananaUi.pill(this, "+", () -> stepGyro(1)));
+        bottomRight.addView(gyro);
+        stage.addView(bottomRight, at(Gravity.BOTTOM | Gravity.END, 0, 0, 24, 16));
 
-        root.addView(scroll);
+        // Bottom nav bar
+        LinearLayout nav = row();
+        nav.setGravity(Gravity.CENTER);
+        nav.setBackground(BananaUi.glass());
+        nav.setPadding(18, 8, 18, 8);
+        nav.addView(navBtn("▶ Play", true, this::openLauncher));
+        nav.addView(navBtn("🌍 Worlds", false, () -> Tools.openPath(this, gameFolder("saves"), false)));
+        nav.addView(navBtn("🧩 Mods", false, () -> Tools.openPath(this, gameFolder("mods"), false)));
+        nav.addView(navBtn("🎨 Packs", false, () -> Tools.openPath(this, gameFolder("resourcepacks"), false)));
+        nav.addView(navBtn("✨ Studio", false, () ->
+                startActivity(new Intent(this, BananaCosmeticsActivity.class))));
+        nav.addView(navBtn("🌈 Shaders", false, () -> Tools.openPath(this, gameFolder("shaderpacks"), false)));
+        nav.addView(navBtn("⬇ Install", false, this::openLauncher));
+        nav.addView(navBtn("🎬 Replays", false, () ->
+                Toast.makeText(this, "Replays jald aa rahe hain 🎬", Toast.LENGTH_SHORT).show()));
+        nav.addView(navBtn("👕 Skins", false, () ->
+                startActivity(new Intent(this, BananaCosmeticsActivity.class))));
+        nav.addView(navBtn("⚙ Settings", false, () ->
+                startActivity(new Intent(this, BananaHudModsActivity.class))));
+        LinearLayout navWrap = new LinearLayout(this);
+        navWrap.setGravity(Gravity.CENTER);
+        navWrap.setPadding(0, 6, 0, 18);
+        navWrap.addView(nav);
+        uiLayer.addView(navWrap);
+
         setContentView(root);
+    }
+
+    private Button navBtn(String label, boolean selected, Runnable action) {
+        Button b = BananaUi.pill(this, label, action);
+        if (selected) {
+            b.setBackground(BananaUi.rounded(BananaUi.ACCENT, 60f));
+            b.setTextColor(Color.BLACK);
+        }
+        return b;
+    }
+
+    private interface ToggleListener { void onToggle(boolean on); }
+
+    private Button togglePill(String label, String key, boolean def, ToggleListener listener) {
+        boolean[] state = {prefs.getBoolean(key, def)};
+        Button b = BananaUi.pill(this, label + ": " + (state[0] ? "ON" : "OFF"), () -> {});
+        b.setOnClickListener(v -> {
+            state[0] = !state[0];
+            prefs.edit().putBoolean(key, state[0]).apply();
+            b.setText(label + ": " + (state[0] ? "ON" : "OFF"));
+            listener.onToggle(state[0]);
+        });
+        return b;
+    }
+
+    private String gyroLabel() {
+        int g = prefs.getInt("gyroscope", 0);
+        return g == 0 ? "Gyroscope Off" : "Gyroscope " + g;
+    }
+
+    private void stepGyro(int delta) {
+        int g = Math.max(0, Math.min(10, prefs.getInt("gyroscope", 0) + delta));
+        prefs.edit().putInt("gyroscope", g).apply();
+        Toast.makeText(this, gyroLabel(), Toast.LENGTH_SHORT).show();
+        recreate();
+    }
+
+    private void pickWallpaper() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.setType("image/*");
+        startActivityForResult(intent, REQ_WALLPAPER);
     }
 
     private void openLauncher() {
@@ -188,9 +260,10 @@ public class BananaHomeActivity extends Activity {
             byte[] buf = new byte[8192];
             int n;
             while (in != null && (n = in.read(buf)) > 0) out.write(buf, 0, n);
-            Toast.makeText(this, "Wallpaper set 🍌 reopen home to see it", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Background set 🍌", Toast.LENGTH_SHORT).show();
+            recreate();
         } catch (Exception e) {
-            Toast.makeText(this, "Wallpaper failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Background failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 }

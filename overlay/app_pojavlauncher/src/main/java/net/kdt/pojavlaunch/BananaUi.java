@@ -82,6 +82,29 @@ public final class BananaUi {
         return btn;
     }
 
+    /** Glassy translucent pill (Volt+-style home). */
+    public static GradientDrawable glass() {
+        GradientDrawable d = rounded(Color.argb(140, 40, 36, 18), 60f);
+        d.setStroke(2, Color.argb(120, 255, 240, 210));
+        return d;
+    }
+
+    public static Button pill(Context ctx, String label, Runnable action) {
+        Button btn = new Button(ctx);
+        btn.setText(label);
+        btn.setAllCaps(false);
+        btn.setTextSize(15);
+        btn.setTextColor(TEXT);
+        btn.setBackground(glass());
+        btn.setPadding(44, 20, 44, 20);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(8, 8, 8, 8);
+        btn.setLayoutParams(lp);
+        btn.setOnClickListener(v -> action.run());
+        return btn;
+    }
+
     public static LinearLayout cardLayout(Context ctx) {
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
