@@ -42,3 +42,42 @@ for name, color in capes.items():
     d.rectangle([0, 0, 63, 6], fill=(255, 255, 255, 255))
     img.save(os.path.join(cape_dir, name + ".png"))
 print("assets generated")
+
+# --- Volt+-style scenic background (original, blocky house/trees) ---
+import random
+random.seed(7)
+BW, BH = 1600, 900
+bg = Image.new("RGB", (BW, BH))
+bd = ImageDraw.Draw(bg)
+for y in range(BH):  # warm sky gradient
+    t = y / BH
+    bd.line([(0, y), (BW, y)], fill=(int(70+90*t), int(55+45*t), int(35+20*t)))
+# distant blocky trees
+for _ in range(260):
+    x, y, s = random.randint(0, BW), random.randint(60, 560), random.randint(28, 90)
+    g = random.randint(60, 130)
+    bd.rectangle([x, y, x+s, y+s], fill=(g//3, g, g//3))
+# wooden house center
+bd.rectangle([430, 180, 1170, 720], fill=(105, 72, 42))
+for yy in range(180, 720, 54):
+    bd.line([(430, yy), (1170, yy)], fill=(82, 54, 30), width=5)
+bd.polygon([(380, 190), (800, 40), (1220, 190)], fill=(70, 46, 26))  # roof
+bd.rectangle([640, 330, 960, 720], fill=(52, 84, 40))  # open doorway to green
+for _ in range(120):
+    x, y, s = random.randint(640, 930), random.randint(330, 690), random.randint(20, 55)
+    g = random.randint(90, 170)
+    bd.rectangle([x, y, x+s, y+s], fill=(g//3, g, g//3))
+bd.rectangle([500, 300, 600, 430], fill=(255, 214, 130))  # lit window
+bd.rectangle([1000, 300, 1100, 430], fill=(255, 214, 130))
+# ground + flowers
+bd.rectangle([0, 720, BW, BH], fill=(58, 74, 38))
+for _ in range(90):
+    x, y = random.randint(0, BW), random.randint(730, BH-12)
+    bd.ellipse([x, y, x+14, y+14], fill=random.choice([(150,90,220),(255,120,160),(255,220,90)]))
+# vignette darken edges for UI readability
+shade = Image.new("RGBA", (BW, BH), (0, 0, 0, 70))
+bg = Image.alpha_composite(bg.convert("RGBA"), shade).convert("RGB")
+nodpi = os.path.join(res, "drawable-nodpi")
+os.makedirs(nodpi, exist_ok=True)
+bg.save(os.path.join(nodpi, "banana_bg.png"))
+print("background generated")
