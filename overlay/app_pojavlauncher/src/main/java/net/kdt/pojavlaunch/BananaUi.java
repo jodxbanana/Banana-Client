@@ -82,24 +82,33 @@ public final class BananaUi {
         return btn;
     }
 
-    /** Glassy translucent pill (Volt+-style home). */
+    /** Glassy translucent pill (home screen). */
     public static GradientDrawable glass() {
-        GradientDrawable d = rounded(Color.argb(140, 40, 36, 18), 60f);
-        d.setStroke(2, Color.argb(120, 255, 240, 210));
+        GradientDrawable d = rounded(Color.argb(165, 30, 28, 20), 60f);
+        d.setStroke(2, Color.argb(140, 255, 240, 210));
         return d;
+    }
+
+    public static int dp(Context ctx, float v) {
+        return Math.round(android.util.TypedValue.applyDimension(
+                android.util.TypedValue.COMPLEX_UNIT_DIP, v,
+                ctx.getResources().getDisplayMetrics()));
     }
 
     public static Button pill(Context ctx, String label, Runnable action) {
         Button btn = new Button(ctx);
         btn.setText(label);
         btn.setAllCaps(false);
-        btn.setTextSize(15);
+        btn.setSingleLine(true);
+        btn.setMinWidth(0);
+        btn.setMinimumWidth(0);
+        btn.setTextSize(13);
         btn.setTextColor(TEXT);
         btn.setBackground(glass());
-        btn.setPadding(44, 20, 44, 20);
+        btn.setPadding(dp(ctx, 14), dp(ctx, 8), dp(ctx, 14), dp(ctx, 8));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(8, 8, 8, 8);
+        lp.setMargins(dp(ctx, 4), dp(ctx, 4), dp(ctx, 4), dp(ctx, 4));
         btn.setLayoutParams(lp);
         btn.setOnClickListener(v -> action.run());
         return btn;

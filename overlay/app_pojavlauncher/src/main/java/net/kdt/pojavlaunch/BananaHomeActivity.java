@@ -6,16 +6,19 @@ import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.TextView;
+import android.widget.Space;
 import android.widget.Toast;
 
 import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
@@ -27,14 +30,19 @@ import java.io.InputStream;
 
 /**
  * Banana Client home — landscape, scenic background, character on the
- * left, big Play pill and a bottom nav bar. Inspired by modern mobile
- * launchers but with Banana's own yellow theme, labels and layout.
+ * left, big Play pill and a bottom nav bar. Structured weighted layout
+ * (no absolute positioning) so pills never overlap at any size.
  * Original code/assets only.
  */
 public class BananaHomeActivity extends Activity {
     private static final int REQ_WALLPAPER = 43;
     private SharedPreferences prefs;
     private LinearLayout uiLayer;
+
+    private int dp(float v) {
+        return Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()));
+    }
 
     private File gameFolder(String name) {
         File dir = new File(Tools.DIR_GAME_NEW, name);
@@ -52,23 +60,27 @@ public class BananaHomeActivity extends Activity {
         }
     }
 
-    private FrameLayout.LayoutParams at(int gravity, int l, int t, int r, int b) {
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
-        lp.gravity = gravity;
-        lp.setMargins(l, t, r, b);
-        return lp;
-    }
-
     private LinearLayout row() {
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
         return r;
+    }
+
+    private LinearLayout col() {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        return c;
+    }
+
+    private LinearLayout.LayoutParams lp(int w, int h, float weight) {
+        return new LinearLayout.LayoutParams(w, h, weight);
     }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        setTitle("Banana Client");
         prefs = getSharedPreferences(BananaCosmeticsActivity.PREFS, MODE_PRIVATE);
         if (prefs.getBoolean("keep_screen_on", true))
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -83,104 +95,99 @@ public class BananaHomeActivity extends Activity {
         root.addView(bg, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
-        uiLayer = new LinearLayout(this);
-        uiLayer.setOrientation(LinearLayout.VERTICAL);
+        uiLayer = col();
+        uiLayer.setPadding(dp(10), dp(8), dp(10), dp(8));
         root.addView(uiLayer, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-
-        FrameLayout stage = new FrameLayout(this);
-        uiLayer.addView(stage, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-
-        // Top-left: brand + Discord
-        LinearLayout topLeft = row();
-        Button brand = BananaUi.pill(this, "🍌 Banana Client\nAndroid 1.0", () -> {});
-        brand.setTextSize(16);
-        topLeft.addView(brand);
-        topLeft.addView(BananaUi.pill(this, "💬 Sensei Nation Discord", () ->
-                Toast.makeText(this, "Discord: SENSEI x VANSH NATION 🍌", Toast.LENGTH_SHORT).show()));
-        stage.addView(topLeft, at(Gravity.TOP | Gravity.START, 24, 20, 0, 0));
-
-        // Top-right buttons
-        LinearLayout topRight = row();
-        topRight.addView(BananaUi.pill(this, "🎵 Music", () ->
-                Toast.makeText(this, "Music jald aa raha hai 🎵", Toast.LENGTH_SHORT).show()));
-        topRight.addView(BananaUi.pill(this, "🎒 Inventory", () ->
-                Tools.openPath(this, gameFolder("saves"), false)));
-        topRight.addView(BananaUi.pill(this, "🖼 Background", this::pickWallpaper));
-        stage.addView(topRight, at(Gravity.TOP | Gravity.END, 0, 20, 24, 0));
-
-        Button hide = BananaUi.pill(this, "Hide UI", () -> {
-            uiLayer.setVisibility(View.INVISIBLE);
-            Toast.makeText(this, "Screen tap karo, UI wapas aayega", Toast.LENGTH_SHORT).show();
-        });
-        stage.addView(hide, at(Gravity.TOP | Gravity.END, 0, 120, 24, 0));
         root.setOnClickListener(v -> uiLayer.setVisibility(View.VISIBLE));
 
-        // Left: username + skin, character preview
-        LinearLayout left = new LinearLayout(this);
-        left.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout userRow = row();
-        userRow.addView(BananaUi.pill(this, "👤 jodxbanana", () -> {}));
-        userRow.addView(BananaUi.pill(this, "✨ My Skin", () ->
-                startActivity(new Intent(this, BananaCosmeticsActivity.class))));
-        left.addView(userRow);
+        // ---- Top bar: brand + Discord | spacer | compact actions ----
+        LinearLayout top = row();
+        Button brand = BananaUi.pill(this, "🍌 Banana Client", () -> {});
+        brand.setTypeface(Typeface.DEFAULT_BOLD);
+        top.addView(brand);
+        top.addView(BananaUi.pill(this, "💬 Discord", () ->
+                Toast.makeText(this, "Discord: SENSEI x VANSH NATION 🍌", Toast.LENGTH_SHORT).show()));
+        top.addView(new Space(this), lp(0, 1, 1f));
+        top.addView(BananaUi.pill(this, "🎵 Music", () ->
+                Toast.makeText(this, "Music jald aa raha hai 🎵", Toast.LENGTH_SHORT).show()));
+        top.addView(BananaUi.pill(this, "🎒 Worlds", () ->
+                Tools.openPath(this, gameFolder("saves"), false)));
+        top.addView(BananaUi.pill(this, "🖼 Background", this::pickWallpaper));
+        top.addView(BananaUi.pill(this, "Hide UI", () -> {
+            uiLayer.setVisibility(View.INVISIBLE);
+            Toast.makeText(this, "Screen tap karo, UI wapas aayega", Toast.LENGTH_SHORT).show();
+        }));
+        uiLayer.addView(top, lp(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 0f));
+
+        // ---- Middle: left character | center Play | right toggles ----
+        LinearLayout middle = row();
+        middle.setGravity(Gravity.CENTER_VERTICAL);
+
+        LinearLayout left = col();
+        left.setGravity(Gravity.CENTER_HORIZONTAL);
+        left.addView(BananaUi.pill(this, "👤 jodxbanana", () -> {}));
         ImageView character = new ImageView(this);
-        character.setLayoutParams(new LinearLayout.LayoutParams(300, 460));
         character.setScaleType(ImageView.ScaleType.FIT_CENTER);
         File skin = new File(new File(getFilesDir(), "banana_cosmetics"), "skin.png");
         Bitmap skinBmp = skin.exists() ? BitmapFactory.decodeFile(skin.getAbsolutePath()) : null;
-        if (skinBmp != null) character.setImageBitmap(Bitmap.createScaledBitmap(skinBmp, 300, 460, false));
+        if (skinBmp != null) character.setImageBitmap(skinBmp);
         else character.setImageResource(R.drawable.banana_logo);
-        left.addView(character);
-        stage.addView(left, at(Gravity.TOP | Gravity.START, 24, 150, 0, 0));
-
-        // Bottom-left: controls / profile / renderer
-        LinearLayout bottomLeft = new LinearLayout(this);
-        bottomLeft.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout blRow = row();
-        blRow.addView(BananaUi.pill(this, "🕹 Touch Controls", () ->
+        left.addView(character, lp(dp(130), 0, 1f));
+        LinearLayout leftBtns = row();
+        leftBtns.setGravity(Gravity.CENTER);
+        leftBtns.addView(BananaUi.pill(this, "✨ Skin", () ->
+                startActivity(new Intent(this, BananaCosmeticsActivity.class))));
+        leftBtns.addView(BananaUi.pill(this, "🕹 Controls", () ->
                 startActivity(new Intent(this, CustomControlsActivity.class))));
-        blRow.addView(BananaUi.pill(this, "📁 Profile: Default", this::openLauncher));
-        bottomLeft.addView(blRow);
-        bottomLeft.addView(BananaUi.pill(this, "⚡ Renderer: Banana Fast", () ->
-                Toast.makeText(this, "Renderer settings launcher mein hain ⚡", Toast.LENGTH_SHORT).show()));
-        stage.addView(bottomLeft, at(Gravity.BOTTOM | Gravity.START, 24, 0, 0, 16));
+        left.addView(leftBtns);
+        middle.addView(left, lp(dp(210), LinearLayout.LayoutParams.MATCH_PARENT, 0f));
 
-        // Center: big Play pill (banana yellow, our own)
+        LinearLayout center = col();
+        center.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
+        center.setPadding(dp(8), 0, dp(8), dp(10));
         Button play = new Button(this);
-        play.setText("▶   Play Minecraft " + version());
+        play.setText("▶  Play Minecraft " + version());
         play.setAllCaps(false);
-        play.setTextSize(22);
-        play.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        play.setSingleLine(true);
+        play.setTextSize(19);
+        play.setTypeface(Typeface.DEFAULT_BOLD);
         play.setTextColor(Color.BLACK);
-        play.setBackground(BananaUi.rounded(BananaUi.ACCENT, 80f));
-        play.setPadding(90, 34, 90, 34);
+        play.setBackground(BananaUi.rounded(BananaUi.ACCENT, dp(40)));
+        play.setPadding(dp(36), dp(14), dp(36), dp(14));
         play.setOnClickListener(v -> openLauncher());
-        stage.addView(play, at(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 0, 0, 28));
+        center.addView(play);
+        LinearLayout centerBtns = row();
+        centerBtns.setGravity(Gravity.CENTER);
+        centerBtns.addView(BananaUi.pill(this, "📁 Profile: Default", this::openLauncher));
+        centerBtns.addView(BananaUi.pill(this, "⚡ Renderer: Banana Fast", () ->
+                Toast.makeText(this, "Renderer settings launcher mein hain ⚡", Toast.LENGTH_SHORT).show()));
+        center.addView(centerBtns);
+        middle.addView(center, lp(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
 
-        // Bottom-right: toggles
-        LinearLayout bottomRight = new LinearLayout(this);
-        bottomRight.setOrientation(LinearLayout.VERTICAL);
-        bottomRight.setGravity(Gravity.END);
-        bottomRight.addView(togglePill("Discord Rich Presence", "rich_presence", true, on ->
+        LinearLayout right = col();
+        right.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        right.addView(togglePill("Rich Presence", "rich_presence", true, on ->
                 BananaRichPresence.update(this, on)));
-        bottomRight.addView(togglePill("Keep screen on", "keep_screen_on", true, on -> {
+        right.addView(togglePill("Keep screen on", "keep_screen_on", true, on -> {
             if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }));
         LinearLayout gyro = row();
+        gyro.setGravity(Gravity.END);
         gyro.addView(BananaUi.pill(this, "−", () -> stepGyro(-1)));
         gyro.addView(BananaUi.pill(this, gyroLabel(), () -> {}));
         gyro.addView(BananaUi.pill(this, "+", () -> stepGyro(1)));
-        bottomRight.addView(gyro);
-        stage.addView(bottomRight, at(Gravity.BOTTOM | Gravity.END, 0, 0, 24, 16));
+        right.addView(gyro);
+        middle.addView(right, lp(dp(215), LinearLayout.LayoutParams.MATCH_PARENT, 0f));
 
-        // Bottom nav bar
+        uiLayer.addView(middle, lp(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // ---- Bottom nav: horizontal scroll, fixed-size items ----
         LinearLayout nav = row();
-        nav.setGravity(Gravity.CENTER);
         nav.setBackground(BananaUi.glass());
-        nav.setPadding(18, 8, 18, 8);
+        nav.setPadding(dp(8), dp(4), dp(8), dp(4));
         nav.addView(navBtn("▶ Play", true, this::openLauncher));
         nav.addView(navBtn("🌍 Worlds", false, () -> Tools.openPath(this, gameFolder("saves"), false)));
         nav.addView(navBtn("🧩 Mods", false, () -> Tools.openPath(this, gameFolder("mods"), false)));
@@ -195,19 +202,23 @@ public class BananaHomeActivity extends Activity {
                 startActivity(new Intent(this, BananaCosmeticsActivity.class))));
         nav.addView(navBtn("⚙ Settings", false, () ->
                 startActivity(new Intent(this, BananaHudModsActivity.class))));
-        LinearLayout navWrap = new LinearLayout(this);
-        navWrap.setGravity(Gravity.CENTER);
-        navWrap.setPadding(0, 6, 0, 18);
-        navWrap.addView(nav);
-        uiLayer.addView(navWrap);
+        HorizontalScrollView navScroll = new HorizontalScrollView(this);
+        navScroll.setHorizontalScrollBarEnabled(false);
+        navScroll.setFillViewport(true);
+        navScroll.addView(nav);
+        uiLayer.addView(navScroll, lp(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 0f));
 
         setContentView(root);
     }
 
     private Button navBtn(String label, boolean selected, Runnable action) {
         Button b = BananaUi.pill(this, label, action);
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(dp(118), dp(44));
+        nlp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        b.setLayoutParams(nlp);
         if (selected) {
-            b.setBackground(BananaUi.rounded(BananaUi.ACCENT, 60f));
+            b.setBackground(BananaUi.rounded(BananaUi.ACCENT, dp(30)));
             b.setTextColor(Color.BLACK);
         }
         return b;
@@ -229,7 +240,7 @@ public class BananaHomeActivity extends Activity {
 
     private String gyroLabel() {
         int g = prefs.getInt("gyroscope", 0);
-        return g == 0 ? "Gyroscope Off" : "Gyroscope " + g;
+        return g == 0 ? "Gyro Off" : "Gyro " + g;
     }
 
     private void stepGyro(int delta) {
