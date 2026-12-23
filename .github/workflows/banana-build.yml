@@ -66,6 +66,13 @@ jobs:
           sudo mkswap "$where/release.swap" > /dev/null
           sudo swapon "$where/release.swap"
           echo "CARGO_BUILD_JOBS=3" >> "$GITHUB_ENV"
+      - name: Install Rust Android target for pinned toolchain
+        working-directory: volt
+        run: |
+          rustup show active-toolchain
+          rustup target add aarch64-linux-android
+          rustup component add rust-src
+          rustup target list --installed | grep -Fx aarch64-linux-android
       - name: Prepare engine inputs
         working-directory: volt
         run: |
