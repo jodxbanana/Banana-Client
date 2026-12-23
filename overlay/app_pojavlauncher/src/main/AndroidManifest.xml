@@ -29,7 +29,7 @@
         android:hasFragileUserData="true"
         android:icon="@mipmap/ic_launcher"
         android:isGame="true"
-        android:label="@string/app_name"
+        android:label="Banana Client"
         android:process=":launcher"
         android:resizeableActivity="true"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -45,7 +45,7 @@
         <activity
             android:name=".BananaSplashActivity"
             android:exported="true"
-            android:label="@string/app_short_name"
+            android:label="Banana Client"
             android:screenOrientation="landscape"
             android:launchMode="singleTop">
             <intent-filter>
@@ -57,13 +57,13 @@
         <activity
             android:name=".TestStorageActivity"
             android:exported="false"
-            android:label="@string/app_short_name"
+            android:label="Banana Client"
             android:launchMode="singleTop" />
         <activity
             android:name=".BananaHomeActivity"
             android:screenOrientation="landscape"
             android:exported="false"
-            android:label="@string/app_name" />
+            android:label="Banana Client" />
         <activity
             android:name=".BananaCosmeticsActivity"
             android:exported="false"
@@ -74,7 +74,7 @@
             android:label="@string/banana_hud_mods" />
         <activity
             android:name=".LauncherActivity"
-            android:label="@string/app_short_name"
+            android:label="Banana Client"
             android:windowSoftInputMode="adjustResize"/>
         <activity
             android:name=".ImportControlActivity"
@@ -125,6 +125,7 @@
         </activity>
         <activity
             android:name=".MainActivity"
+            android:label="Banana Client"
             android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|navigation|uiMode"
             android:launchMode="singleTop"
             android:process=":game"
