@@ -51,33 +51,43 @@ bg = Image.new("RGB", (BW, BH))
 bd = ImageDraw.Draw(bg)
 for y in range(BH):  # warm sky gradient
     t = y / BH
-    bd.line([(0, y), (BW, y)], fill=(int(70+90*t), int(55+45*t), int(35+20*t)))
+    bd.line([(0, y), (BW, y)], fill=(int(120+60*t), int(190+30*t), int(235-40*t)))
 # distant blocky trees
 for _ in range(260):
     x, y, s = random.randint(0, BW), random.randint(60, 560), random.randint(28, 90)
-    g = random.randint(60, 130)
+    g = random.randint(110, 190)
     bd.rectangle([x, y, x+s, y+s], fill=(g//3, g, g//3))
 # wooden house center
-bd.rectangle([430, 180, 1170, 720], fill=(105, 72, 42))
+bd.rectangle([430, 180, 1170, 720], fill=(165, 118, 72))
 for yy in range(180, 720, 54):
-    bd.line([(430, yy), (1170, yy)], fill=(82, 54, 30), width=5)
-bd.polygon([(380, 190), (800, 40), (1220, 190)], fill=(70, 46, 26))  # roof
-bd.rectangle([640, 330, 960, 720], fill=(52, 84, 40))  # open doorway to green
+    bd.line([(430, yy), (1170, yy)], fill=(140, 96, 56), width=5)
+bd.polygon([(380, 190), (800, 40), (1220, 190)], fill=(150, 80, 50))  # roof
+bd.rectangle([640, 330, 960, 720], fill=(90, 150, 70))  # open doorway to green
 for _ in range(120):
     x, y, s = random.randint(640, 930), random.randint(330, 690), random.randint(20, 55)
-    g = random.randint(90, 170)
+    g = random.randint(130, 210)
     bd.rectangle([x, y, x+s, y+s], fill=(g//3, g, g//3))
 bd.rectangle([500, 300, 600, 430], fill=(255, 214, 130))  # lit window
 bd.rectangle([1000, 300, 1100, 430], fill=(255, 214, 130))
 # ground + flowers
-bd.rectangle([0, 720, BW, BH], fill=(58, 74, 38))
+bd.rectangle([0, 720, BW, BH], fill=(105, 175, 75))
 for _ in range(90):
     x, y = random.randint(0, BW), random.randint(730, BH-12)
     bd.ellipse([x, y, x+14, y+14], fill=random.choice([(150,90,220),(255,120,160),(255,220,90)]))
 # vignette darken edges for UI readability
-shade = Image.new("RGBA", (BW, BH), (0, 0, 0, 70))
+shade = Image.new("RGBA", (BW, BH), (255, 250, 220, 25))
 bg = Image.alpha_composite(bg.convert("RGBA"), shade).convert("RGB")
 nodpi = os.path.join(res, "drawable-nodpi")
 os.makedirs(nodpi, exist_ok=True)
 bg.save(os.path.join(nodpi, "banana_bg.png"))
 print("background generated")
+
+# --- Force app name "Banana Client" in every locale (recents/launcher) ---
+import glob, re
+for f in glob.glob(os.path.join(res, "values*", "strings.xml")):
+    txt = open(f, encoding="utf-8").read()
+    new = re.sub(r'(<string name="app_(?:short_)?name">).*?(</string>)',
+                 r'\g<1>Banana Client\g<2>', txt)
+    if new != txt:
+        open(f, "w", encoding="utf-8").write(new)
+print("app name forced to Banana Client in all locales")
